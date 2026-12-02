@@ -64,7 +64,10 @@
       return res.json().then(function (data) {
         if (!res.ok) {
           var msg = (data && data.error) || "写入被拒绝";
-          throw new Error(msg);
+          var err = new Error(msg);
+          err.payload = data;
+          err.status = res.status;
+          throw err;
         }
         return data;
       });
@@ -76,6 +79,56 @@
     span.className = "pill";
     span.textContent = text || "";
     return span;
+  }
+
+  // drydock-05 押态芯片：与拒因中文同票交接的芯片半边。
+  function chip(text, kind) {
+    var span = document.createElement("span");
+    span.className = "chip chip-" + (kind || "steel");
+    span.textContent = text == null ? "" : String(text);
+    return span;
+  }
+
+  function chipForRow(row) {
+    var kind = (row && row.chip_kind) || (row && row.detention_chip === "在押" ? "detained" : "free");
+    var text = (row && row.chip_text) || (row && row.detention_chip) || "";
+    return chip(text, kind);
+  }
+
+  var BONE_SIGNATURE = "drydock-05-在押禁签适航闸";
+
+  function renderGateStrip(payload) {
+    var host = document.getElementById("gate-strip");
+    if (!host || !payload) {
+      return;
+    }
+    host.innerHTML = "";
+    host.classList.remove("hidden");
+    host.appendChild(chip(payload.bone || BONE_SIGNATURE, "bone"));
+    var detained = payload.detained || [];
+    if (!detained.length) {
+      var ok = document.createElement("span");
+      ok.className = "gate-strip-text";
+      ok.textContent = "当前无在押船 · 适航写口认可签发非押集合（争用同锁 " +
+        (payload.lock_name || "race_dd_det_sig_05") + "）";
+      host.appendChild(ok);
+      return;
+    }
+    var lead = document.createElement("span");
+    lead.className = "gate-strip-text gate-strip-lead";
+    lead.textContent = "在押禁签闸联查（释押前正式表零增）：";
+    host.appendChild(lead);
+    detained.forEach(function (d) {
+      var c = chip(d.ship_name + "｜" + d.detention_chip + "｜" + d.vault_tag, "detained");
+      c.title = d.reject_reason_cn || "";
+      host.appendChild(c);
+    });
+  }
+
+  function loadGateStrip() {
+    return apiGet("/api/vault/gate-status")
+      .then(renderGateStrip)
+      .catch(function () { /* 未登录或接口缺失时静默，页面内联面板仍可用 */ });
   }
 
   function renderTable(targetId, columns, rows) {
@@ -154,6 +207,7 @@
   document.addEventListener("DOMContentLoaded", function () {
     buildRail(currentPath());
     loadSessionBanner();
+    loadGateStrip();
     window.setTimeout(bindWriteGuard, 300);
   });
 
@@ -163,6 +217,11 @@
     renderTable: renderTable,
     flash: flash,
     statusPill: statusPill,
+    chip: chip,
+    chipForRow: chipForRow,
+    loadGateStrip: loadGateStrip,
+    renderGateStrip: renderGateStrip,
+    BONE_SIGNATURE: BONE_SIGNATURE,
     currentPath: currentPath,
   };
 })();

@@ -110,6 +110,30 @@ CREATE TABLE IF NOT EXISTS exit_surveys (
     gate_clearance TEXT NOT NULL DEFAULT '未放行'
 );
 
+-- drydock-05 坞旁旁路账册：在押仍签影 / 拒签旁影单列留痕（正式链之外的旁路轨）。
+-- 联查影子对账只读此轨做指纹核对，禁止与正式适航轨并轨成『可签集合』。
+CREATE TABLE IF NOT EXISTS detention_bypass_shadows (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    ship_id INTEGER NOT NULL REFERENCES ships(id),
+    shadow_kind TEXT NOT NULL,
+    track TEXT NOT NULL DEFAULT 'bypass',
+    fingerprint TEXT NOT NULL UNIQUE,
+    vault_tag TEXT,
+    cert_no TEXT,
+    gate_name TEXT NOT NULL DEFAULT 'drydock-05-在押禁签适航闸',
+    verdict TEXT NOT NULL,
+    reconcile_verdict TEXT,
+    reconcile_state TEXT NOT NULL DEFAULT '待对账',
+    detail_json TEXT NOT NULL DEFAULT '{}',
+    actor TEXT,
+    created_at TEXT NOT NULL,
+    ts_ns INTEGER NOT NULL,
+    reconciled_at TEXT
+);
+
+CREATE INDEX IF NOT EXISTS idx_shadows_ship ON detention_bypass_shadows(ship_id);
+CREATE INDEX IF NOT EXISTS idx_shadows_kind ON detention_bypass_shadows(shadow_kind);
+
 CREATE TABLE IF NOT EXISTS audit_log (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     actor TEXT NOT NULL,

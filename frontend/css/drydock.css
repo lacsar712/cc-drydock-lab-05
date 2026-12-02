@@ -132,3 +132,35 @@ body { margin: 0; font-family: "Segoe UI", "Microsoft YaHei", sans-serif; color:
 .berth-slot-28 { display: inline-flex; align-items: center; gap: 0.4rem; padding: 0.25rem 0.5rem; border: 1px dashed var(--border); margin: 0.15rem; }
 .berth-slot-29 { display: inline-flex; align-items: center; gap: 0.4rem; padding: 0.25rem 0.5rem; border: 1px dashed var(--border); margin: 0.15rem; }
 .berth-slot-30 { display: inline-flex; align-items: center; gap: 0.4rem; padding: 0.25rem 0.5rem; border: 1px dashed var(--border); margin: 0.15rem; }
+/* ===== drydock-05 · 在押禁签适航闸 切口样式 ===== */
+.gate-strip { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; margin: 0 0 1rem; padding: 0.55rem 0.9rem; background: #fdf3e7; border: 1px solid #e3c48f; border-left: 5px solid var(--accent); border-radius: 8px; font-size: 0.88rem; }
+.gate-strip.hidden { display: none !important; }
+.gate-strip-text { color: #6b5320; }
+.gate-strip-lead { font-weight: 700; }
+.chip { display: inline-block; padding: 0.12rem 0.6rem; border-radius: 999px; font-size: 0.8rem; font-weight: 600; line-height: 1.5; white-space: nowrap; border: 1px solid transparent; }
+.chip-steel { background: #dde8f2; color: var(--steel-blue); border-color: #b9cbdc; }
+.chip-detained { background: #fde8e8; color: var(--danger); border-color: #e6b3b3; }
+.chip-free { background: #d8f3e3; color: var(--ok); border-color: #a9d8c0; }
+.chip-block { background: #fdf0d9; color: #8a5a00; border-color: #e3c48f; }
+.chip-bone { background: var(--steel-rail); color: #f3d98b; border-color: var(--accent); letter-spacing: 0.02em; }
+.chip-fingerprint { font-family: "SFMono-Regular", Consolas, monospace; font-size: 0.76rem; background: #eef1f4; color: #33475b; border-color: var(--border); }
+.btn-mini { display: inline-block; padding: 0.22rem 0.7rem; font-size: 0.82rem; border: none; border-radius: 4px; cursor: pointer; background: var(--steel-blue); color: #fff; margin: 0 0.2rem; }
+.btn-mini:disabled { opacity: 0.45; cursor: not-allowed; }
+.btn-mini.btn-danger { background: var(--danger); }
+.btn-mini.btn-accent { background: #8a6d1f; }
+.gate-ticket { border: 1px solid #e6b3b3; border-left: 5px solid var(--danger); background: #fff7f7; border-radius: 8px; padding: 0.9rem 1.1rem; margin-top: 0.9rem; }
+.gate-ticket.ok-ticket { border-color: #a9d8c0; border-left-color: var(--ok); background: #f4fbf7; }
+.gate-ticket h3 { margin: 0 0 0.6rem; font-size: 0.98rem; color: var(--danger); }
+.gate-ticket.ok-ticket h3 { color: var(--ok); }
+.gate-ticket-row { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; margin: 0.4rem 0; font-size: 0.9rem; }
+.gate-ticket-reason { margin: 0.5rem 0; padding: 0.6rem 0.8rem; background: #fff; border: 1px dashed #e0b4b4; border-radius: 6px; color: #7a2222; line-height: 1.7; }
+.gate-ticket.ok-ticket .gate-ticket-reason { border-color: #a9d8c0; color: #1f523c; }
+.shadow-fp-list { display: flex; flex-wrap: wrap; gap: 0.4rem; margin: 0.5rem 0; }
+.reconcile-report { margin-top: 0.8rem; }
+.reconcile-summary { display: flex; flex-wrap: wrap; gap: 0.5rem; margin: 0.5rem 0; }
+.reconcile-note { font-size: 0.86rem; color: #556677; line-height: 1.6; }
+.checklist-cell { font-size: 0.85rem; }
+.checklist-ok { color: var(--ok); font-weight: 600; }
+.checklist-bad { color: var(--danger); font-weight: 700; }
+#issue-form .action-form { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 0.6rem; }
+#issue-form label { margin: 0; }

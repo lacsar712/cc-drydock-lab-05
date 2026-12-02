@@ -15,15 +15,33 @@
       <p id="session-banner" class="session-banner">加载会话…</p>
     </header>
     <div id="flash-bar" class="flash-bar hidden"></div>
+    <div id="gate-strip" class="gate-strip hidden"></div>
+    <section class="panel gate-ticket-panel" id="gate-ticket-panel">
+      <h2>在押禁签适航闸 · 同票交接</h2>
+      <div id="gate-ticket"><p class="reconcile-note">对在押船执行「正式签发」时，此处同票显示押态芯片与中文拒因，并给出旁路影账指纹；释押前正式表零增。</p></div>
+    </section>
     <section class="panel">
       <h2>当前数据</h2>
       <div id="data-table" class="table-host"></div>
     </section>
     <section class="panel">
-      <h2>业务操作</h2>
+      <h2>业务操作 · 草案登记</h2>
       <form id="action-form" class="action-form" data-write-only>
         <div id="form-fields"></div>
-        <button type="submit" data-write-only>提交</button>
+        <button type="submit" data-write-only>登记草案</button>
+      </form>
+    </section>
+    <section class="panel">
+      <h2>业务操作 · 正式签发（过「在押禁签适航闸」）</h2>
+      <form id="issue-form" class="action-form" data-write-only>
+        <label>草案ID
+          <input type="number" name="draft_id" id="issue-draft-id" required placeholder="如 4" />
+        </label>
+        <label>正式证号
+          <input type="text" name="cert_no" id="issue-cert-no" required placeholder="如 SWC-HL-2026-05-FM" />
+        </label>
+        <button type="submit" data-write-only>正式签发</button>
+        <span class="reconcile-note">在押船将被 409 拒回，押态芯片与中文拒因在上方同票交接。</span>
       </form>
     </section>
     <section class="panel panel-secondary">

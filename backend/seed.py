@@ -4,6 +4,7 @@ from __future__ import annotations
 from datetime import datetime, timedelta
 
 from db import connect, execute, fetch_one, init_schema
+from services.detention_box import reconcile_shadows
 
 NOW = datetime(2026, 5, 12, 9, 30, 0)
 
@@ -22,6 +23,7 @@ def seed_counts() -> dict[str, int]:
             "repair_work_orders",
             "seaworth_certificates",
             "detention_vault",
+            "detention_bypass_shadows",
             "exit_surveys",
         ]
         out: dict[str, int] = {}
@@ -43,7 +45,7 @@ def seed_data() -> None:
     with connect() as conn:
         ship_ids: list[int] = []
         ships = [
-            ("9870123", "海岚号", "散货船", 58200.0, "中国", "坞内检修", _ts(-120)),
+            ("9870123", "海岚号", "散货船", 58200.0, "中国", "扣留复核", _ts(-120)),
             ("9456677", "远航十八", "油化船", 42800.0, "巴拿马", "在港待坞", None),
             ("9311444", "浙甬运7", "多用途", 12600.0, "中国", "适航待证", _ts(-400)),
             ("9022881", "恒岳粮运", "散货船", 36500.0, "利比里亚", "扣留复核", _ts(-80)),
@@ -190,6 +192,46 @@ def seed_data() -> None:
             ),
         )
 
+        # drydock-05 现场补记：海岚号在押夹具——扣留匣 VAULT-HL-05 + 在押草案，
+        # 用于复现「在押船仍签正式适航」并验证在押禁签适航闸同票拒回。
+        execute(
+            conn,
+            """
+            INSERT INTO seaworth_certificates
+            (ship_id, cert_no, cert_kind, issued_at, issued_by, void_reason, superseded_by, status, remarks)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+            """,
+            (
+                ship_ids[0],
+                "SWC-HL-2026-05-DR",
+                "适航",
+                None,
+                None,
+                None,
+                None,
+                "草案",
+                "drydock-05 海岚号在押草案：正式签发应被在押禁签闸拒回（押态芯片+中文拒因同票）",
+            ),
+        )
+
+        execute(
+            conn,
+            """
+            INSERT INTO detention_vault
+            (ship_id, vault_tag, reason, held_items, placed_at, released_at, status)
+            VALUES (?, ?, ?, ?, ?, ?, ?)
+            """,
+            (
+                ship_ids[0],
+                "VAULT-HL-05",
+                "drydock-05 在押禁签适航闸联查：海岚号扣留复核期间，释押前禁止签发正式适航证",
+                "海岚号适航证正本;坞检快照表;扣留联查读集",
+                _ts(-28),
+                None,
+                "扣留中",
+            ),
+        )
+
         execute(
             conn,
             """
@@ -235,3 +277,6 @@ def seed_data() -> None:
             ("system", "seed", "drydock", 0, "坞检台种子加载完成", _ts(-200)),
         )
         _ = draft_cert
+    # drydock-05：播种后跑一次影子对账，把恒岳粮运『在押仍持旧正式证』的
+    # 异常沉为旁路影账指纹（幂等），供扣留匣页影账单列与对账展示。
+    reconcile_shadows("system")

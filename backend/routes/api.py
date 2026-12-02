@@ -10,7 +10,16 @@ from starlette.routing import Route
 
 from auth import audit_actor, require_write
 from services.defect_triage import confirm_defect, grade_defect, list_defects
-from services.detention_box import list_vault_items, place_in_vault, release_vault_item
+from services.detention_box import (
+    BONE_SIGNATURE,
+    DetentionGateRejected,
+    gate_read_set,
+    list_shadows,
+    list_vault_items,
+    place_in_vault,
+    reconcile_shadows,
+    release_vault_item,
+)
 from services.dock_intake import advance_application, create_application, list_applications
 from services.exit_survey import complete_survey, create_survey, list_surveys
 from services.hull_thickness import list_readings, record_reading, thickness_alert_board
@@ -182,6 +191,18 @@ async def certs_issue(request: Request) -> JSONResponse:
     payload = await _parse_json(request)
     try:
         row = issue_formal_from_draft(draft_id, payload.get("cert_no", ""), audit_actor(request))
+    except DetentionGateRejected as exc:
+        # drydock-05 在押禁签适航闸：409 同票交接（押态芯片 + 中文拒因 + 影指纹）。
+        return JSONResponse(
+            {
+                "ok": False,
+                "error": str(exc),
+                "gate": BONE_SIGNATURE,
+                "code": "DETENTION_GATE_BLOCKED",
+                "ticket": exc.ticket,
+            },
+            status_code=409,
+        )
     except ValueError as exc:
         return JSONResponse({"error": str(exc)}, status_code=400)
     return JSONResponse({"ok": True, "item": row})
@@ -209,6 +230,27 @@ async def vault_release(request: Request) -> JSONResponse:
     vault_id = int(request.path_params["vault_id"])
     row = release_vault_item(vault_id, audit_actor(request))
     return JSONResponse({"ok": True, "item": row})
+
+
+async def vault_shadows_list(request: Request) -> JSONResponse:
+    """坞旁旁路账册：在押影子指纹单列（不与正式证并轨）。"""
+    ship_id = request.query_params.get("ship_id")
+    sid = int(ship_id) if ship_id else None
+    return JSONResponse({"items": list_shadows(sid), "bone": BONE_SIGNATURE})
+
+
+async def vault_reconcile(request: Request) -> JSONResponse:
+    """同事务双写联查影子对账 -05：正式轨 × 旁路轨核对，输出指纹集与假绿标记。"""
+    denied = await _write_guard(request)
+    if denied:
+        return denied
+    report = reconcile_shadows(audit_actor(request))
+    return JSONResponse({"ok": True, "report": report})
+
+
+async def vault_gate_status(request: Request) -> JSONResponse:
+    """在押禁签适航闸读集：在押集合 / 可签发非押集合 / 同锁指标。"""
+    return JSONResponse(gate_read_set())
 
 
 async def survey_list(request: Request) -> JSONResponse:
@@ -269,6 +311,9 @@ api_routes = [
     Route("/api/certificates/draft/{draft_id:int}/issue", certs_issue, methods=["POST"]),
     Route("/api/vault", vault_list, methods=["GET"]),
     Route("/api/vault", vault_place, methods=["POST"]),
+    Route("/api/vault/shadows", vault_shadows_list, methods=["GET"]),
+    Route("/api/vault/reconcile", vault_reconcile, methods=["POST"]),
+    Route("/api/vault/gate-status", vault_gate_status, methods=["GET"]),
     Route("/api/vault/{vault_id:int}/release", vault_release, methods=["POST"]),
     Route("/api/surveys", survey_list, methods=["GET"]),
     Route("/api/surveys", survey_create, methods=["POST"]),
